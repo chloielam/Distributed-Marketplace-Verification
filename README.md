@@ -106,3 +106,15 @@ docker-compose up -d
 
 - The current codebase still contains the original monolithic application layout.
 - Week 1 changes are intentionally documentation- and infrastructure-heavy so the next implementation step can be reviewed before service extraction begins.
+
+## Week 2 Status
+
+Week 2 scaffolding has started. The backend now includes:
+
+- a dedicated `auth-service` Nest entrypoint,
+- a dedicated `listing-service` Nest entrypoint,
+- reusable bootstrap and database configuration for service extraction,
+- service-level health endpoints,
+- a lighter `UsersCoreModule` to reduce auth-service coupling.
+
+See [docs/distributed-backend-week2.md](/Users/truclam/Documents/MUN/Spring%202026/Project/Distributed-Marketplace-Verification/docs/distributed-backend-week2.md) for the implementation notes.
