@@ -11,12 +11,14 @@ import { CreateListingDto } from './dto/create-listing.dto';
 import { UpdateListingDto } from './dto/update-listing.dto';
 import { QueryOwnListingsDto } from './dto/query-own-listings.dto';
 import { User } from '../users/entities/user.entity';
+import { ListingEventsPublisher } from './listing-events.publisher';
 
 @Injectable()
 export class ListingService {
   constructor(
     @InjectRepository(Listing) private readonly repo: Repository<Listing>,
     @InjectRepository(User) private readonly userRepo: Repository<User>,
+    private readonly eventsPublisher: ListingEventsPublisher,
   ) {}
 
   async findMany(q: QueryListingDto) {
@@ -168,6 +170,7 @@ export class ListingService {
     });
 
     const saved = await this.repo.save(listing);
+    await this.eventsPublisher.publishListingCreated(saved);
     return this.mapListing(saved);
   }
 

@@ -118,3 +118,14 @@ Week 2 scaffolding has started. The backend now includes:
 - a lighter `UsersCoreModule` to reduce auth-service coupling.
 
 See [docs/distributed-backend-week2.md](/Users/truclam/Documents/MUN/Spring%202026/Project/Distributed-Marketplace-Verification/docs/distributed-backend-week2.md) for the implementation notes.
+
+## Week 3 Status
+
+Week 3 adds the first event-driven distributed path:
+
+- `listing-service` publishes `listing.created`,
+- `notification-service` consumes and records the event,
+- duplicate deliveries are detected and counted,
+- service-specific ports now prefer `AUTH_SERVICE_PORT`, `LISTING_SERVICE_PORT`, and `NOTIFICATION_SERVICE_PORT`.
+
+See [docs/distributed-backend-week3.md](/Users/truclam/Documents/MUN/Spring%202026/Project/Distributed-Marketplace-Verification/docs/distributed-backend-week3.md) for the current implementation notes.

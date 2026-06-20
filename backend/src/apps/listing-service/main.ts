@@ -6,7 +6,7 @@ import { ListingServiceAppModule } from './listing-service.module';
 dotenv.config();
 
 async function bootstrap() {
-  if (!process.env.PORT && process.env.LISTING_SERVICE_PORT) {
+  if (process.env.LISTING_SERVICE_PORT) {
     process.env.PORT = process.env.LISTING_SERVICE_PORT;
   }
 

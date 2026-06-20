@@ -6,7 +6,7 @@ import { AuthServiceAppModule } from './auth-service.module';
 dotenv.config();
 
 async function bootstrap() {
-  if (!process.env.PORT && process.env.AUTH_SERVICE_PORT) {
+  if (process.env.AUTH_SERVICE_PORT) {
     process.env.PORT = process.env.AUTH_SERVICE_PORT;
   }
 
