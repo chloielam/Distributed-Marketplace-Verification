@@ -11,7 +11,10 @@ async function bootstrap() {
   }
 
   const app = await NestFactory.create(ListingServiceAppModule);
-  await configureApplication(app, { serviceName: 'listing-service' });
+  await configureApplication(app, {
+    serviceName: 'listing-service',
+    withSessions: false,
+  });
 }
 
 void bootstrap();

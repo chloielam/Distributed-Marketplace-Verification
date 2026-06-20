@@ -32,3 +32,88 @@ services:
     ports:
       - "5672:5672"
       - "15672:15672"
+
+  auth-service:
+    build:
+      context: ./backend
+    restart: always
+    depends_on:
+      - mysql
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: mun_user
+      DB_PASS: mun_pass
+      DB_NAME: mun_marketplace
+      PORT: 3001
+      AUTH_SERVICE_PORT: 3001
+      SESSION_SECRET: change-me-local-dev
+      SESSION_COOKIE_NAME: mun.sid
+      SESSION_TTL_MS: 604800000
+      SESSION_SAME_SITE: lax
+      CORS_ORIGIN: http://localhost:3000,http://localhost:3001,http://localhost:3002,http://localhost:3003
+      FRONTEND_ORIGIN: http://localhost:3000
+      OTP_TTL_MINUTES: 10
+      MAX_OTPS_PER_HOUR: 5
+      ENABLE_TEST_SUPPORT: "false"
+      GMAIL_USER: ""
+      GMAIL_PASS: ""
+    command: npm run start:auth-service
+    ports:
+      - "3001:3001"
+
+  listing-service:
+    build:
+      context: ./backend
+    restart: always
+    depends_on:
+      - mysql
+      - rabbitmq
+      - auth-service
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: mun_user
+      DB_PASS: mun_pass
+      DB_NAME: mun_marketplace
+      PORT: 3002
+      LISTING_SERVICE_PORT: 3002
+      AUTH_SERVICE_URL: http://auth-service:3001/api
+      CORS_ORIGIN: http://localhost:3000,http://localhost:3001,http://localhost:3002,http://localhost:3003
+      FRONTEND_ORIGIN: http://localhost:3000
+      RABBITMQ_API_URL: http://rabbitmq:15672/api
+      RABBITMQ_USERNAME: guest
+      RABBITMQ_PASSWORD: guest
+      RABBITMQ_VHOST: /
+      LISTING_EVENTS_QUEUE: listing-events
+    command: npm run start:listing-service
+    ports:
+      - "3002:3002"
+
+  notification-service:
+    build:
+      context: ./backend
+    restart: always
+    depends_on:
+      - mysql
+      - rabbitmq
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: mun_user
+      DB_PASS: mun_pass
+      DB_NAME: mun_marketplace
+      PORT: 3003
+      NOTIFICATION_SERVICE_PORT: 3003
+      NOTIFICATION_CONSUMER_ENABLED: "true"
+      NOTIFICATION_POLL_INTERVAL_MS: 2000
+      RABBITMQ_API_URL: http://rabbitmq:15672/api
+      RABBITMQ_USERNAME: guest
+      RABBITMQ_PASSWORD: guest
+      RABBITMQ_VHOST: /
+      LISTING_EVENTS_QUEUE: listing-events
+      CORS_ORIGIN: http://localhost:3000,http://localhost:3001,http://localhost:3002,http://localhost:3003
+      FRONTEND_ORIGIN: http://localhost:3000
+    command: npm run start:notification-service
+    ports:
+      - "3003:3003"

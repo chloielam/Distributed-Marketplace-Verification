@@ -129,3 +129,15 @@ Week 3 adds the first event-driven distributed path:
 - service-specific ports now prefer `AUTH_SERVICE_PORT`, `LISTING_SERVICE_PORT`, and `NOTIFICATION_SERVICE_PORT`.
 
 See [docs/distributed-backend-week3.md](/Users/truclam/Documents/MUN/Spring%202026/Project/Distributed-Marketplace-Verification/docs/distributed-backend-week3.md) for the current implementation notes.
+
+## Week 4 Status
+
+Week 4 makes the auth dependency between services explicit:
+
+- `listing-service` now validates protected listing requests through `auth-service`,
+- standalone `listing-service` no longer relies on local session middleware,
+- listing health output includes auth-service reachability,
+- `docker-compose.yml` now includes the three backend services for end-to-end local runs,
+- protected seller routes still preserve ownership checks after the split.
+
+See [docs/distributed-backend-week4.md](/Users/truclam/Documents/MUN/Spring%202026/Project/Distributed-Marketplace-Verification/docs/distributed-backend-week4.md) for the current implementation notes.
