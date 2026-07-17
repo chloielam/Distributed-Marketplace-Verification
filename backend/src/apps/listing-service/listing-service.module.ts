@@ -5,6 +5,7 @@ import { LISTING_SERVICE_ENTITIES } from '../../config/entities';
 import { createTypeOrmOptions } from '../../config/typeorm.factory';
 import { ListingModule } from '../../modules/listings/listing.module';
 import { ListingServiceController } from './listing-service.controller';
+import { InstrumentationModule } from '../../infrastructure/instrumentation/instrumentation.module';
 
 @Module({
   imports: [
@@ -12,6 +13,7 @@ import { ListingServiceController } from './listing-service.controller';
     TypeOrmModule.forRootAsync({
       useFactory: () => createTypeOrmOptions(LISTING_SERVICE_ENTITIES),
     }),
+    InstrumentationModule,
     ListingModule,
   ],
   controllers: [ListingServiceController],

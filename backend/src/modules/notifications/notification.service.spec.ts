@@ -1,5 +1,9 @@
 import { NotificationService } from './notification.service';
 import { LISTING_CREATED_EVENT } from '../../distributed/contracts';
+import { ExperimentControlService } from '../../infrastructure/instrumentation/experiment-control.service';
+import { MetricsService } from '../../infrastructure/instrumentation/metrics.service';
+import { StructuredLoggerService } from '../../infrastructure/instrumentation/structured-logger.service';
+import { TraceContextService } from '../../infrastructure/instrumentation/trace-context.service';
 
 describe('NotificationService', () => {
   const createRepo = () => ({
@@ -8,6 +12,28 @@ describe('NotificationService', () => {
     save: jest.fn(async (value) => value),
     find: jest.fn(),
   });
+  const createExperiments = () =>
+    ({
+      readState: jest.fn(() => ({
+        forceNotificationProcessingFailure: false,
+      })),
+      recordTrigger: jest.fn(),
+    }) as unknown as ExperimentControlService;
+  const createMetrics = () =>
+    ({
+      recordNotificationOutcome: jest.fn(),
+    }) as unknown as MetricsService;
+  const createLogger = () =>
+    ({
+      info: jest.fn(),
+      warn: jest.fn(),
+      error: jest.fn(),
+    }) as unknown as StructuredLoggerService;
+  const createTrace = () =>
+    ({
+      setEventId: jest.fn(),
+      setUserId: jest.fn(),
+    }) as unknown as TraceContextService;
 
   afterEach(() => {
     jest.clearAllMocks();
@@ -15,7 +41,14 @@ describe('NotificationService', () => {
 
   it('stores a new listing-created event as a processed delivery', async () => {
     const repo = createRepo();
-    const service = new NotificationService(repo as any);
+    const metrics = createMetrics();
+    const service = new NotificationService(
+      repo as any,
+      createExperiments(),
+      metrics,
+      createLogger(),
+      createTrace(),
+    );
     const event = {
       eventId: 'event-1',
       eventType: LISTING_CREATED_EVENT,
@@ -35,11 +68,22 @@ describe('NotificationService', () => {
     expect(result.duplicate).toBe(false);
     expect(repo.create).toHaveBeenCalled();
     expect(repo.save).toHaveBeenCalled();
+    expect((metrics.recordNotificationOutcome as jest.Mock)).toHaveBeenCalledWith(
+      'processed',
+      expect.any(Number),
+    );
   });
 
   it('increments duplicate count when the same event is processed again', async () => {
     const repo = createRepo();
-    const service = new NotificationService(repo as any);
+    const metrics = createMetrics();
+    const service = new NotificationService(
+      repo as any,
+      createExperiments(),
+      metrics,
+      createLogger(),
+      createTrace(),
+    );
     const existing = {
       eventId: 'event-1',
       duplicateCount: 0,
@@ -64,5 +108,9 @@ describe('NotificationService', () => {
     expect(result.duplicate).toBe(true);
     expect(existing.duplicateCount).toBe(1);
     expect(repo.save).toHaveBeenCalledWith(existing);
+    expect((metrics.recordNotificationOutcome as jest.Mock)).toHaveBeenCalledWith(
+      'duplicate',
+      expect.any(Number),
+    );
   });
 });

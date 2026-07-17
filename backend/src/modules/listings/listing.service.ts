@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Brackets, In } from 'typeorm';
@@ -11,6 +12,7 @@ import { CreateListingDto } from './dto/create-listing.dto';
 import { UpdateListingDto } from './dto/update-listing.dto';
 import { QueryOwnListingsDto } from './dto/query-own-listings.dto';
 import { User } from '../users/entities/user.entity';
+import { StructuredLoggerService } from '../../infrastructure/instrumentation/structured-logger.service';
 import { ListingEventsPublisher } from './listing-events.publisher';
 
 @Injectable()
@@ -19,6 +21,7 @@ export class ListingService {
     @InjectRepository(Listing) private readonly repo: Repository<Listing>,
     @InjectRepository(User) private readonly userRepo: Repository<User>,
     private readonly eventsPublisher: ListingEventsPublisher,
+    private readonly logger: StructuredLoggerService,
   ) {}
 
   async findMany(q: QueryListingDto) {
@@ -170,7 +173,38 @@ export class ListingService {
     });
 
     const saved = await this.repo.save(listing);
-    await this.eventsPublisher.publishListingCreated(saved);
+    this.logger.info('listing_persisted_pending_event_publication', {
+      userId: sellerId,
+      listingId: saved.id,
+      outcome: 'pending',
+    });
+
+    const publishedEvent = await this.eventsPublisher.publishListingCreated(saved);
+    if (!publishedEvent) {
+      try {
+        await this.repo.delete(saved.id);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        this.logger.error('listing_rollback_failed_after_event_publish_failure', {
+          userId: sellerId,
+          listingId: saved.id,
+          outcome: 'failure',
+          error: message,
+        });
+      }
+
+      throw new ServiceUnavailableException(
+        'Listing event publication failed; listing creation was rolled back',
+      );
+    }
+
+    this.logger.info('listing_created', {
+      userId: sellerId,
+      listingId: saved.id,
+      outcome: 'success',
+      eventId: publishedEvent.eventId,
+    });
+
     return this.mapListing(saved);
   }
 

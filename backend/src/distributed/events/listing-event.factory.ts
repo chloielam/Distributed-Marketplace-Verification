@@ -7,13 +7,13 @@ import {
 
 export function buildListingCreatedEvent(
   listing: Listing,
-  traceId = randomUUID(),
+  traceId: string | undefined,
 ): ListingCreatedEvent {
   return {
     eventId: randomUUID(),
     eventType: LISTING_CREATED_EVENT,
     occurredAt: (listing.createdAt ?? new Date()).toISOString(),
-    traceId,
+    traceId: traceId ?? randomUUID(),
     listingId: listing.id,
     sellerId: listing.seller_id,
     title: listing.title,

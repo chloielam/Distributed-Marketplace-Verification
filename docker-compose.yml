@@ -33,6 +33,34 @@ services:
       - "5672:5672"
       - "15672:15672"
 
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    restart: always
+    depends_on:
+      - auth-service
+      - listing-service
+      - notification-service
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+
+  grafana:
+    image: grafana/grafana:11.1.4
+    restart: always
+    depends_on:
+      - prometheus
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "3004:3000"
+
   auth-service:
     build:
       context: ./backend
@@ -55,7 +83,9 @@ services:
       FRONTEND_ORIGIN: http://localhost:3000
       OTP_TTL_MINUTES: 10
       MAX_OTPS_PER_HOUR: 5
-      ENABLE_TEST_SUPPORT: "false"
+      ENABLE_TEST_SUPPORT: "true"
+      AUTH_VALIDATION_DELAY_MS: 0
+      FORCE_AUTH_VALIDATION_FAILURE: "false"
       GMAIL_USER: ""
       GMAIL_PASS: ""
     command: npm run start:auth-service
@@ -86,6 +116,8 @@ services:
       RABBITMQ_PASSWORD: guest
       RABBITMQ_VHOST: /
       LISTING_EVENTS_QUEUE: listing-events
+      ENABLE_TEST_SUPPORT: "true"
+      LISTING_CREATED_DUPLICATE_PUBLISHES: 0
     command: npm run start:listing-service
     ports:
       - "3002:3002"
@@ -114,6 +146,10 @@ services:
       LISTING_EVENTS_QUEUE: listing-events
       CORS_ORIGIN: http://localhost:3000,http://localhost:3001,http://localhost:3002,http://localhost:3003
       FRONTEND_ORIGIN: http://localhost:3000
+      ENABLE_TEST_SUPPORT: "true"
+      NOTIFICATION_PROCESSING_DELAY_MS: 0
+      FORCE_NOTIFICATION_PROCESSING_FAILURE: "false"
+      PAUSE_NOTIFICATION_CONSUMER: "false"
     command: npm run start:notification-service
     ports:
       - "3003:3003"

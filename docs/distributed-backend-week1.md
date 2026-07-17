@@ -18,9 +18,9 @@ Modules currently present in the monolith but out of the critical path for the c
 
 - `chat`
 - `ratings`
-- frontend feature expansion
+- non-essential marketplace features
 
-These modules may remain in the repository, but they are not part of the initial distributed verification target.
+These modules are excluded from the distributed verification target and can be removed from the working repository.
 
 ## Service Boundaries
 
@@ -42,7 +42,7 @@ Owns:
 
 External interface:
 
-- public auth endpoints for the frontend,
+- public auth endpoints for the client,
 - internal validation endpoint for other services.
 
 ### Listing Service
@@ -61,7 +61,7 @@ Owns:
 
 External interface:
 
-- frontend listing APIs,
+- public listing APIs,
 - event publication to RabbitMQ.
 
 ### Notification Service

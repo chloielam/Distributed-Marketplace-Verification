@@ -26,14 +26,14 @@ The main objective is not to build a large marketplace, but to create a system w
 
 ## Existing Codebase
 
-The current codebase already contains:
+The repository is now trimmed to the parts used by the current verification project:
 
-- `backend/`: NestJS backend with modules for auth, listings, users, chat, ratings, and test support,
-- `frontend/`: React frontend,
-- `docs/`: architecture diagrams and supporting documentation,
-- `tests/`: acceptance and automated test assets.
+- `backend/`: NestJS services and shared infrastructure for auth, listings, notifications, users, and test support
+- `docs/`: project-specific distributed backend notes
+- `monitoring/`: Prometheus and Grafana local monitoring configuration
+- `docker-compose.yml`: MySQL, RabbitMQ, and backend service orchestration
 
-The distributed-system work in this repository is intentionally incremental. The current backend acts as the source system for extraction, refactoring, instrumentation, and experiments.
+The codebase is intentionally focused on the runtime verification case study rather than the original full marketplace application.
 
 ## Week 1 Deliverables
 
@@ -66,7 +66,7 @@ See [docs/distributed-backend-week1.md](/Users/truclam/Documents/MUN/Spring%2020
 
 ### Communication model
 
-- frontend to backend services: REST APIs
+- client to backend services: REST APIs
 - `listing-service` to `auth-service`: synchronous REST validation for protected actions
 - `listing-service` to `notification-service`: asynchronous events over RabbitMQ
 - metrics collection: Prometheus scraping service `/metrics` endpoints in later weeks
@@ -74,10 +74,10 @@ See [docs/distributed-backend-week1.md](/Users/truclam/Documents/MUN/Spring%2020
 ## Repository Structure
 
 ```text
-backend/     NestJS application that serves as the current source system
-frontend/    React application
-docs/        Architecture diagrams and project design notes
-tests/       Acceptance and experiment-related tests
+backend/     Distributed backend services and shared NestJS infrastructure
+docs/        Week-by-week project notes and research material
+monitoring/  Prometheus and Grafana configuration
+docker-compose.yml
 ```
 
 ## Local Infrastructure
@@ -87,6 +87,8 @@ Current Docker Compose infrastructure:
 - `mysql` on port `3306`
 - `phpmyadmin` on port `8081`
 - `rabbitmq` on ports `5672` and `15672`
+- `prometheus` on port `9090`
+- `grafana` on port `3004`
 
 Start infrastructure with:
 
@@ -104,7 +106,7 @@ docker-compose up -d
 
 ## Notes
 
-- The current codebase still contains the original monolithic application layout.
+- The repository now keeps only the backend verification case-study scope.
 - Week 1 changes are intentionally documentation- and infrastructure-heavy so the next implementation step can be reviewed before service extraction begins.
 
 ## Week 2 Status
@@ -141,3 +143,45 @@ Week 4 makes the auth dependency between services explicit:
 - protected seller routes still preserve ownership checks after the split.
 
 See [docs/distributed-backend-week4.md](/Users/truclam/Documents/MUN/Spring%202026/Project/Distributed-Marketplace-Verification/docs/distributed-backend-week4.md) for the current implementation notes.
+
+## Week 5 Status
+
+Week 5 adds instrumentation required for verification evidence:
+
+- structured per-service logs with shared trace IDs,
+- `GET /api/metrics` on all services,
+- Prometheus-compatible counters and latency histograms,
+- trace propagation from HTTP requests to auth validation and queue events.
+
+See [docs/distributed-backend-week5.md](/Users/truclam/Documents/MUN/Spring%202026/Project/Distributed-Marketplace-Verification/docs/distributed-backend-week5.md) for the implementation notes.
+
+## Week 6 Status
+
+Week 6 turns the instrumented backend into an experiment platform:
+
+- `prometheus` and `grafana` are included in `docker-compose.yml`,
+- a pre-provisioned dashboard visualizes request rates, latency, auth failures, notification outcomes, and service health,
+- `POST /api/test-support/faults` lets you inject controlled faults for auth validation, duplicate event publication, and notification processing,
+- `node scripts/run-week6-experiments.mjs` runs the core week 6 experiments and saves artifacts into `artifacts/experiments/`.
+
+See [docs/distributed-backend-week6.md](/Users/truclam/Documents/MUN/Spring%202026/Project/Distributed-Marketplace-Verification/docs/distributed-backend-week6.md) for the current implementation notes.
+
+## Week 7 Status
+
+Week 7 adds repeated trials and aggregated experiment outputs:
+
+- `node scripts/run-week7-study.mjs` runs the week 6 suite multiple times,
+- per-trial results are aggregated into JSON, CSV, and Markdown,
+- the repo now produces report-ready summary statistics rather than only one-off experimental artifacts.
+
+See [docs/distributed-backend-week7.md](/Users/truclam/Documents/MUN/Spring%202026/Project/Distributed-Marketplace-Verification/docs/distributed-backend-week7.md) for the current implementation notes.
+
+## Week 8 Status
+
+Week 8 adds baseline-vs-fault comparison outputs:
+
+- `node scripts/run-week8-comparison.mjs` runs baseline trials and the week 7 fault study,
+- results are compared in JSON and Markdown outputs,
+- the repo now produces comparison evidence that can be used directly in the report discussion and conclusion sections.
+
+See [docs/distributed-backend-week8.md](/Users/truclam/Documents/MUN/Spring%202026/Project/Distributed-Marketplace-Verification/docs/distributed-backend-week8.md) for the current implementation notes.

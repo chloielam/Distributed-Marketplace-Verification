@@ -120,7 +120,16 @@ export class RabbitMqManagementService {
       return undefined as TResponse;
     }
 
-    return (await response.json()) as TResponse;
+    const body = await response.text();
+    if (!body.trim().length) {
+      return undefined as TResponse;
+    }
+
+    try {
+      return JSON.parse(body) as TResponse;
+    } catch {
+      return body as TResponse;
+    }
   }
 
   private authHeader() {

@@ -1,7 +1,11 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ListingCreatedEvent } from '../../distributed/contracts';
+import { ExperimentControlService } from '../../infrastructure/instrumentation/experiment-control.service';
+import { MetricsService } from '../../infrastructure/instrumentation/metrics.service';
+import { StructuredLoggerService } from '../../infrastructure/instrumentation/structured-logger.service';
+import { TraceContextService } from '../../infrastructure/instrumentation/trace-context.service';
 import {
   NotificationDelivery,
   NotificationDeliveryStatus,
@@ -9,14 +13,33 @@ import {
 
 @Injectable()
 export class NotificationService {
-  private readonly logger = new Logger(NotificationService.name);
-
   constructor(
     @InjectRepository(NotificationDelivery)
     private readonly deliveryRepo: Repository<NotificationDelivery>,
+    private readonly experiments: ExperimentControlService,
+    private readonly metrics: MetricsService,
+    private readonly logger: StructuredLoggerService,
+    private readonly trace: TraceContextService,
   ) {}
 
   async processListingCreatedEvent(event: ListingCreatedEvent) {
+    this.trace.setEventId(event.eventId);
+    this.trace.setUserId(event.sellerId);
+    const faults = this.experiments.readState();
+
+    if (faults.forceNotificationProcessingFailure) {
+      this.experiments.recordTrigger('forceNotificationProcessingFailure');
+      await this.recordFailedEvent(
+        event,
+        'Forced notification processing failure',
+        event as unknown as Record<string, unknown>,
+      );
+      return {
+        duplicate: false,
+        delivery: null,
+      };
+    }
+
     const existing = await this.deliveryRepo.findOne({
       where: { eventId: event.eventId },
     });
@@ -24,6 +47,13 @@ export class NotificationService {
     if (existing) {
       existing.duplicateCount += 1;
       const updated = await this.deliveryRepo.save(existing);
+      this.metrics.recordNotificationOutcome('duplicate', this.computeLatencyMs(event));
+      this.logger.warn('notification_duplicate_detected', {
+        eventId: event.eventId,
+        userId: event.sellerId,
+        listingId: event.listingId,
+        outcome: 'duplicate',
+      });
       return {
         duplicate: true,
         delivery: this.mapDelivery(updated),
@@ -45,9 +75,14 @@ export class NotificationService {
     });
 
     const saved = await this.deliveryRepo.save(delivery);
-    this.logger.log(
-      `Processed ${event.eventType} for listing ${event.listingId} (${event.eventId})`,
-    );
+    this.metrics.recordNotificationOutcome('processed', this.computeLatencyMs(event));
+    this.logger.info('notification_event_processed', {
+      eventId: event.eventId,
+      userId: event.sellerId,
+      listingId: event.listingId,
+      outcome: 'processed',
+      latencyMs: this.computeLatencyMs(event),
+    });
 
     return {
       duplicate: false,
@@ -79,7 +114,20 @@ export class NotificationService {
       failureReason: reason,
     });
 
-    return this.deliveryRepo.save(failure);
+    const saved = await this.deliveryRepo.save(failure);
+    this.metrics.recordNotificationOutcome(
+      'failed',
+      event ? this.computeLatencyMs(event) : undefined,
+    );
+    this.logger.error('notification_event_failed', {
+      eventId: saved.eventId,
+      traceId: event?.traceId,
+      userId: event?.sellerId,
+      listingId: event?.listingId,
+      outcome: 'failed',
+      reason,
+    });
+    return saved;
   }
 
   async getDeliveries() {
@@ -122,5 +170,9 @@ export class NotificationService {
       ...delivery,
       price: Number(delivery.price),
     };
+  }
+
+  private computeLatencyMs(event: ListingCreatedEvent) {
+    return Math.max(0, Date.now() - new Date(event.occurredAt).getTime());
   }
 }

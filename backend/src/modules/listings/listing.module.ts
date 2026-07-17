@@ -22,6 +22,6 @@ import { ListingAuthService } from './listing-auth.service';
     ListingAuthService,
     ListingAuthGuard,
   ],
-  exports: [ListingService], // allow other modules (e.g., Orders) to use ListingService
+  exports: [ListingService, ListingAuthService], // allow app modules to reuse listing services
 })
 export class ListingModule {}

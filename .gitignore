@@ -37,6 +37,7 @@ Thumbs.db
 .tmp/
 logs/
 *.log
+artifacts/
 
 # ---- MySQL ----
 # Local MySQL data directories
